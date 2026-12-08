@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Meus gastos</title>
+<meta name="claude:search" content="Caderneta de gastos pessoais em reais. Você registra cada gasto com valor, categoria e data, navega por mês e vê o total, um gráfico de rosca por categoria e barras dos últimos seis meses. Visual azul-cobalto sobre fundo claro, com modo escuro. Parecido com apps de controle financeiro e planilhas de orçamento doméstico.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<style>
+:root{--bg:#eef1f7;--panel:#fff;--tx:#14203a;--mut:#667089;--line:#d9deea;--acc:#2347e8;--acc-tx:#fff;--bad:#c4372b;--bar:#b9c4e6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1524;--panel:#192139;--tx:#eef1fb;--mut:#98a2c0;--line:#2a3558;--acc:#7b94ff;--acc-tx:#0b1230;--bad:#ff8577;--bar:#33416e}}
+:root[data-theme="dark"]{--bg:#0f1524;--panel:#192139;--tx:#eef1fb;--mut:#98a2c0;--line:#2a3558;--acc:#7b94ff;--acc-tx:#0b1230;--bad:#ff8577;--bar:#33416e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:480px;margin:0 auto;padding:16px 16px 48px}
+.num,h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:15px;font-weight:500;margin:0;color:var(--mut)}
+h2{font-size:17px;margin:0 0 10px;font-weight:700}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--tx);font-size:18px}
+#mlabel{font-weight:700;text-transform:capitalize}
+.hero{padding:8px 4px 22px}
+#total{font-size:52px;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:4px 0}
+#cmp{color:var(--mut);font-size:14px}
+section{background:var(--panel);border-radius:18px;padding:18px;margin-bottom:14px}
+.row{display:flex;gap:10px;margin-bottom:10px}
+.row>*{flex:1;min-width:0}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{width:100%;border:0;border-radius:12px;background:var(--acc);color:var(--acc-tx);font:700 16px "Bricolage Grotesque",system-ui,sans-serif;padding:14px}
+.btn.alt{background:transparent;color:var(--acc);border:1px solid var(--line);padding:11px}
+#err{color:var(--bad);font-size:14px;min-height:20px;margin:6px 0 0}
+.chart{display:flex;gap:16px;align-items:center}
+#donut{width:130px;height:130px;flex:none}
+#legend{list-style:none;margin:0;padding:0;font-size:14px;flex:1}
+#legend li{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+#bars{width:100%;height:auto;display:block}
+.empty{color:var(--mut);font-size:14px;margin:0}
+.item{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .who{flex:1;min-width:0}
+.item .who b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .who span{font-size:13px;color:var(--mut)}
+.item .num{font-weight:700}
+.x{border:0;background:none;color:var(--mut);font-size:22px;width:36px;height:36px}
+textarea{height:90px;font:13px ui-monospace,Menlo,monospace;margin-bottom:10px}
+details summary{cursor:pointer;font-weight:700;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:17px}
+#bmsg{font-size:14px;color:var(--mut);min-height:20px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<div class="nav">
+  <button id="prev" aria-label="Mês anterior">‹</button>
+  <h1 id="mlabel"></h1>
+  <button id="next" aria-label="Próximo mês">›</button>
+</div>
+<div class="hero">
+  <div style="font-size:14px;color:var(--mut)">Total gasto no mês</div>
+  <div id="total" class="num">R$ 0,00</div>
+  <div id="cmp"></div>
+</div>
+
+<section>
+  <h2>Novo gasto</h2>
+  <div class="row">
+    <div><label for="v">Valor (R$)</label><input id="v" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+    <div><label for="d">Data</label><input id="d" type="date"></div>
+  </div>
+  <div class="row">
+    <div><label for="c">Categoria</label><select id="c"></select></div>
+    <div><label for="n">Descrição</label><input id="n" placeholder="Opcional" autocomplete="off"></div>
+  </div>
+  <button class="btn" id="add">Salvar gasto</button>
+  <p id="err" role="alert"></p>
+</section>
+
+<section>
+  <h2>Por categoria</h2>
+  <div class="chart">
+    <svg id="donut" viewBox="0 0 120 120" role="img" aria-label="Gráfico de rosca por categoria"></svg>
+    <ul id="legend"></ul>
+  </div>
+</section>
+
+<section>
+  <h2>Últimos 6 meses</h2>
+  <svg id="bars" viewBox="0 0 320 150" role="img" aria-label="Gastos por mês"></svg>
+</section>
+
+<section>
+  <h2>Lançamentos do mês</h2>
+  <div id="list"></div>
+</section>
+
+<section>
+  <details>
+    <summary>Backup dos dados</summary>
+    <p class="empty" style="margin:10px 0">Seus dados ficam só neste aparelho. Copie o backup de vez em quando e guarde nas suas notas. Para restaurar, cole o texto abaixo e toque em Importar.</p>
+    <textarea id="csv" aria-label="Backup em CSV" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="btn alt" id="exp">Gerar e copiar</button>
+      <button class="btn alt" id="imp">Importar</button>
+    </div>
+    <p id="bmsg"></p>
+  </details>
+</section>
+</main>
+
+<script>
+const CATS={"Mercado":"#e8a317","Transporte":"#2d8fd5","Moradia":"#8a5bd0","Lazer":"#e5557f","Saúde":"#1fa38f","Contas":"#6c7a96","Outros":"#a3a08f"};
+const KEY="gastos:v1";
+const $=s=>document.querySelector(s);
+const brl=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+let data=[];
+try{data=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){data=[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+let ym=today().slice(0,7);
+const shift=(s,k)=>{let[y,m]=s.split("-").map(Number);m+=k;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+"-"+pad(m)};
+const inM=m=>data.filter(e=>e.d.slice(0,7)===m);
+const sum=a=>a.reduce((t,e)=>t+e.v,0);
+const mdate=(s,o)=>{const[y,m]=s.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("pt-BR",o)};
+
+$("#c").innerHTML=Object.keys(CATS).map(c=>`<option>${c}</option>`).join("");
+$("#d").value=today();
+
+function render(){
+  $("#mlabel").textContent=mdate(ym,{month:"long",year:"numeric"});
+  const cur=inM(ym),tot=sum(cur),prev=sum(inM(shift(ym,-1)));
+  $("#total").textContent=brl(tot);
+  let cmp="Sem gastos no mês anterior para comparar";
+  if(prev>0){const p=Math.round((tot-prev)/prev*100);cmp=(p>0?"▲ ":p<0?"▼ ":"")+Math.abs(p)+"% em relação ao mês anterior ("+brl(prev)+")"}
+  $("#cmp").textContent=cmp;
+
+  const by={};cur.forEach(e=>by[e.c]=(by[e.c]||0)+e.v);
+  const ents=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  const C=2*Math.PI*40;let off=0,arcs="";
+  ents.forEach(([c,v])=>{const l=v/tot*C;arcs+=`<circle cx="60" cy="60" r="40" fill="none" stroke="${CATS[c]||"#999"}" stroke-width="18" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=l});
+  $("#donut").innerHTML=ents.length?arcs:`<circle cx="60" cy="60" r="40" fill="none" stroke-width="18" style="stroke:var(--line)"/>`;
+  $("#legend").innerHTML=ents.length?ents.map(([c,v])=>`<li><span><i class="dot" style="background:${CATS[c]||"#999"}"></i>${esc(c)}</span><span class="num">${Math.round(v/tot*100)}%</span></li>`).join(""):`<li class="empty">Nenhum gasto neste mês.</li>`;
+
+  const ms=[-5,-4,-3,-2,-1,0].map(k=>shift(ym,k)),vals=ms.map(m=>sum(inM(m))),max=Math.max(...vals,1);
+  let b="";
+  ms.forEach((m,i)=>{const h=vals[i]/max*90,x=i*52+12,last=i===5;
+    b+=`<rect x="${x}" y="${110-h}" width="34" height="${Math.max(h,vals[i]>0?2:0)}" rx="5" style="fill:${last?"var(--acc)":"var(--bar)"}"><title>${brl(vals[i])}</title></rect>`;
+    if(vals[i]>0)b+=`<text x="${x+17}" y="${104-h}" text-anchor="middle" font-size="10" style="fill:var(--mut)">${Math.round(vals[i])}</text>`;
+    b+=`<text x="${x+17}" y="130" text-anchor="middle" font-size="11" style="fill:var(--mut)">${mdate(m,{month:"short"}).replace(".","")}</text>`});
+  $("#bars").innerHTML=b;
+
+  const rows=cur.slice().sort((a,z)=>z.d.localeCompare(a.d)||z.id-a.id);
+  $("#list").innerHTML=rows.length?rows.map(e=>`<div class="item"><i class="dot" style="background:${CATS[e.c]||"#999"};margin:0"></i><div class="who"><b>${esc(e.n||e.c)}</b><span>${e.d.slice(8)}/${e.d.slice(5,7)} · ${esc(e.c)}</span></div><div class="num">${brl(e.v)}</div><button class="x" data-id="${e.id}" aria-label="Apagar gasto">×</button></div>`).join(""):`<p class="empty">Nada registrado neste mês. Salve o primeiro gasto acima.</p>`;
+}
+
+$("#prev").onclick=()=>{ym=shift(ym,-1);render()};
+$("#next").onclick=()=>{ym=shift(ym,1);render()};
+$("#list").onclick=e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;data=data.filter(x=>String(x.id)!==id);save();render()};
+
+function add(){
+  let s=$("#v").value.trim();
+  if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");
+  const v=parseFloat(s);
+  if(!(v>0)){$("#err").textContent="Digite um valor maior que zero, por exemplo 25,90.";return}
+  const d=$("#d").value||today();
+  data.push({id:Date.now(),v:Math.round(v*100)/100,c:$("#c").value,d,n:$("#n").value.trim()});
+  save();ym=d.slice(0,7);
+  $("#v").value="";$("#n").value="";$("#err").textContent="";
+  render();
+}
+$("#add").onclick=add;
+["#v","#n"].forEach(s=>$(s).addEventListener("keydown",e=>{if(e.key==="Enter")add()}));
+
+$("#exp").onclick=()=>{
+  const csv=["data,categoria,valor,nota"].concat(data.slice().sort((a,z)=>a.d.localeCompare(z.d)).map(e=>[e.d,e.c,e.v,'"'+(e.n||"").replace(/"/g,'""')+'"'].join(","))).join("\n");
+  const ta=$("#csv");ta.value=csv;ta.select();
+  const ok=()=>$("#bmsg").textContent="Backup copiado. Cole em um lugar seguro.";
+  const no=()=>$("#bmsg").textContent="Selecione o texto acima e copie manualmente.";
+  try{navigator.clipboard.writeText(csv).then(ok,no)}catch(e){no()}
+};
+$("#imp").onclick=()=>{
+  const have=new Set(data.map(e=>[e.d,e.c,e.v,e.n].join("|")));let n=0;
+  $("#csv").value.split(/\r?\n/).forEach(l=>{
+    const m=l.match(/^(\d{4}-\d{2}-\d{2}),([^,]*),(\d+(?:\.\d+)?),(.*)$/);if(!m)return;
+    const note=m[4].replace(/^"|"$/g,"").replace(/""/g,'"'),v=parseFloat(m[3]);
+    const k=[m[1],m[2],v,note].join("|");if(have.has(k))return;
+    have.add(k);data.push({id:Date.now()+n,v,c:CATS[m[2]]?m[2]:"Outros",d:m[1],n:note});n++});
+  save();render();
+  $("#bmsg").textContent=n?n+" lançamentos importados.":"Nenhum lançamento novo encontrado no texto.";
+};
+render();
+</script>
+</body>
+</html>
